@@ -1,0 +1,196 @@
+// ============ archerdefs.v ============
+`define XLEN            32
+`define ADDRLEN         10
+`define LOG2_XRF_SIZE   5
+`define ALUOPS_SIZE     4
+
+// ============ pc.v ============
+module pc (                          // define the PC module
+    input clk,                       // clock signal input
+    input rst_n,                     // active-low reset input (0 = reset, 1 = normal)
+    input [`XLEN-1:0] datain,        // next PC value coming in (from add4)
+    output reg [`XLEN-1:0] dataout   // current PC value going out (to ROM and add4)
+);
+    always @(posedge clk) begin      // trigger on every rising edge of the clock
+        if (rst_n == 1'b0)           // if reset is active (low)
+            dataout <= `XLEN'd0;     // set PC to 0 (go back to start of program)
+        else                         // otherwise (normal operation)
+            dataout <= datain;       // update PC to the next value from add4
+    end
+endmodule                            // end of module
+
+// ============ add4.v ============
+module add4 (                        // define the add4 module
+    input  [`XLEN-1:0] datain,       // current PC value coming in (from PC output)
+    input  [2:0] pc_inc1,
+    output [`XLEN-1:0] result        // next PC value going out (to PC input)
+);
+  
+    assign result = datain + pc_inc1; // continuously add 4 to the current PC value
+endmodule                            // end of module
+
+// ============ rom.v ============
+module rom (
+    input  [`XLEN-1:0] addr,
+    output [`XLEN-1:0] dataout
+);
+    integer i;
+    reg [7:0] rom_array [0:(2**(`ADDRLEN))-1];
+    wire [(`ADDRLEN-1):0] word_addr;
+
+    assign word_addr = {addr[(`ADDRLEN-1):2], 2'b00};
+    assign dataout = {rom_array[word_addr+3], rom_array[word_addr+2],
+                      rom_array[word_addr+1], rom_array[word_addr]};
+
+    initial begin
+       // rom_array[0]=8'hB3; rom_array[1]=8'h02; rom_array[2]=8'h00; rom_array[3]=8'h00;
+//         rom_array[4]=8'h13; rom_array[5]=8'h03; rom_array[6]=8'hB0; rom_array[7]=8'h00;
+//         rom_array[8]=8'h97; rom_array[9]=8'h03; rom_array[10]=8'h00; rom_array[11]=8'h10;
+//         rom_array[12]=8'h93; rom_array[13]=8'h83; rom_array[14]=8'h83; rom_array[15]=8'hFF;
+//         rom_array[16]=8'h63; rom_array[17]=8'hDE; rom_array[18]=8'h62; rom_array[19]=8'h00;
+//         rom_array[20]=8'h13; rom_array[21]=8'h85; rom_array[22]=8'h02; rom_array[23]=8'h00;
+//         rom_array[24]=8'hEF; rom_array[25]=8'h00; rom_array[26]=8'hC0; rom_array[27]=8'h01;
+//         rom_array[28]=8'h23; rom_array[29]=8'hA0; rom_array[30]=8'hA3; rom_array[31]=8'h00;
+//         rom_array[32]=8'h93; rom_array[33]=8'h83; rom_array[34]=8'h43; rom_array[35]=8'h00;
+//         rom_array[36]=8'h93; rom_array[37]=8'h82; rom_array[38]=8'h12; rom_array[39]=8'h00;
+//         rom_array[40]=8'h6F; rom_array[41]=8'hF0; rom_array[42]=8'h9F; rom_array[43]=8'hFE;
+//         rom_array[44]=8'h13; rom_array[45]=8'h05; rom_array[46]=8'hA0; rom_array[47]=8'h00;
+//         rom_array[48]=8'h73; rom_array[49]=8'h00; rom_array[50]=8'h00; rom_array[51]=8'h00;
+//         rom_array[52]=8'h13; rom_array[53]=8'h01; rom_array[54]=8'h41; rom_array[55]=8'hFF;
+//         rom_array[56]=8'h23; rom_array[57]=8'h20; rom_array[58]=8'h11; rom_array[59]=8'h00;
+//         rom_array[60]=8'h23; rom_array[61]=8'h22; rom_array[62]=8'hA1; rom_array[63]=8'h00;
+//         rom_array[64]=8'h13; rom_array[65]=8'h0E; rom_array[66]=8'h10; rom_array[67]=8'h00;
+//         rom_array[68]=8'h63; rom_array[69]=8'h44; rom_array[70]=8'hAE; rom_array[71]=8'h00;
+//         rom_array[72]=8'h6F; rom_array[73]=8'h00; rom_array[74]=8'h40; rom_array[75]=8'h02;
+//         rom_array[76]=8'h13; rom_array[77]=8'h05; rom_array[78]=8'hF5; rom_array[79]=8'hFF;
+//         rom_array[80]=8'hEF; rom_array[81]=8'hF0; rom_array[82]=8'h5F; rom_array[83]=8'hFE;
+//         rom_array[84]=8'h23; rom_array[85]=8'h24; rom_array[86]=8'hA1; rom_array[87]=8'h00;
+//         rom_array[88]=8'h03; rom_array[89]=8'h25; rom_array[90]=8'h41; rom_array[91]=8'h00;
+//         rom_array[92]=8'h13; rom_array[93]=8'h05; rom_array[94]=8'hE5; rom_array[95]=8'hFF;
+//         rom_array[96]=8'hEF; rom_array[97]=8'hF0; rom_array[98]=8'h5F; rom_array[99]=8'hFD;
+//         rom_array[100]=8'h83; rom_array[101]=8'h25; rom_array[102]=8'h81; rom_array[103]=8'h00;
+//         rom_array[104]=8'h33; rom_array[105]=8'h05; rom_array[106]=8'hB5; rom_array[107]=8'h00;
+//         rom_array[108]=8'h83; rom_array[109]=8'h20; rom_array[110]=8'h01; rom_array[111]=8'h00;
+//         rom_array[112]=8'h13; rom_array[113]=8'h01; rom_array[114]=8'hC1; rom_array[115]=8'h00;
+//         rom_array[116]=8'h67; rom_array[117]=8'h80; rom_array[118]=8'h00; rom_array[119]=8'h00;
+      // address 0 - 32-bit instruction (pc_inc should = 4)
+rom_array[0] = 8'hB3;
+rom_array[1] = 8'h02;
+rom_array[2] = 8'h00;
+rom_array[3] = 8'h00;
+
+// address 4 - 16-bit C.ADDI (pc_inc should = 2)
+rom_array[4] = 8'h85;
+rom_array[5] = 8'h00;
+
+// address 6 - 32-bit instruction (pc_inc should = 4)
+rom_array[6] = 8'h13;
+rom_array[7] = 8'h03;
+rom_array[8] = 8'hB0;
+rom_array[9] = 8'h00;
+
+for (i = 10; i < 2**(`ADDRLEN); i = i + 1)
+    rom_array[i] = 8'h00;
+    end
+endmodule
+
+// ============ archer_rv32i_frontend.v ============
+module archer_rv32i_frontend (
+    input clk,
+    input rst_n,
+    output [`XLEN-1:0] imem_out,        
+    output [`XLEN-1:0] imem_out1
+);
+    wire [`XLEN-1:0] pc_in;
+    wire [`XLEN-1:0] pc_out;
+    wire [2:0] pc_val;
+
+    pc     pc_inst   (.clk(clk), .rst_n(rst_n), .datain(pc_in), .dataout(pc_out));
+    add4   add4_inst (.datain(pc_out), .result(pc_in), .pc_inc1(pc_val));
+    rom    imem      (.addr(pc_out), .dataout(imem_out));
+    idu    idu_inst  (.imem_in(imem_out), .pc_inc(pc_val), .instr_out(imem_out1));  
+
+endmodule
+
+
+// ============ idu.v ============
+module idu(
+  input [31:0] imem_in,
+  output reg [31:0] instr_out,
+  output reg [2:0] pc_inc
+);
+
+  always @(*) begin
+
+    if (imem_in[1:0] == 2'b11) begin // 32-bit passthrough
+      instr_out = imem_in;
+      pc_inc = 3'b100;
+    end 
+    else begin
+      pc_inc = 3'b010;
+      if (imem_in[1:0] == 2'b00 && imen_in[15:13] == 3'b010) begin
+        //C.LW
+        instr_out = {
+          //imm
+          5'b00000,
+          imem_in[5],
+          imem_in[12:10],
+          imem_in[6],
+          2'b00,
+          //rs1
+          2'b01,
+          imem_in[9:7],
+          //funct3
+          3'b010,
+          //rd
+          2'b01,
+          imem_in[4:2],     
+          //opcode
+          7'b000011         
+		};
+      end
+      else if (imem_in[15:13] == 3'b000 && imem_in[1:0] == 2'b01) begin
+          // C.ADDI
+      end
+      else if (imem_in[15:13] == 3'b010 && imem_in[1:0] == 2'b01) begin
+          // C.LI
+      end
+      else if (imem_in[15:13] == 3'b101 && imem_in[1:0] == 2'b01) begin
+          // C.J
+      end
+      else if (imem_in[15:13] == 3'b110 && imem_in[1:0] == 2'b01) begin
+          // C.BEQZ
+      end
+      else if (imem_in[15:13] == 3'b100 && imem_in[1:0] == 2'b10) begin
+          // C.MV or C.ADD (distinguish by bit 12)
+      end
+      else if (imem_in[15:13] == 3'b110 && imem_in[1:0] == 2'b00) begin
+          // C.SW
+          instr_out = {
+          //imm
+          5'b00000,
+          imem_in[5],
+          imem_in[12:10],
+          imem_in[6],
+          2'b00,
+          //rs1
+          2'b01,
+          imem_in[9:7],
+          //funct3
+          3'b110,
+          //rs2
+          2'b01,
+          imem_in[4:2],     
+          //opcode
+          7'b000011         
+		};
+      end
+      else
+        instr_out = 32'h00000013;           // NOP for unrecognized addi x0,x0,0
+    end
+                          
+      
+
+  end
+
+endmodule
